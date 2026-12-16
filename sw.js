@@ -5,7 +5,7 @@
  * - Cross-origin fonts: stale-while-revalidate.
  * All data lives in localStorage, so the app is fully usable offline once loaded.
  */
-const VERSION = 'ld-v2'
+const VERSION = 'ld-v3'
 const SHELL_CACHE = `${VERSION}-shell`
 const ASSET_CACHE = `${VERSION}-assets`
 const FONT_CACHE = `${VERSION}-fonts`
@@ -51,7 +51,9 @@ self.addEventListener('activate', (event) => {
 async function networkFirstShell(request) {
   const cache = await caches.open(SHELL_CACHE)
   try {
-    const fresh = await fetch(request)
+    // cache:'reload' also bypasses the browser's HTTP cache, so a refresh
+    // always sees the newest published build instead of a stale index.html.
+    const fresh = await fetch(new Request(request, { cache: 'reload' }))
     if (fresh && fresh.ok) cache.put('./index.html', fresh.clone())
     return fresh
   } catch {
@@ -118,5 +120,5 @@ self.addEventListener('fetch', (event) => {
 
 // Let the page trigger an immediate update when a new SW is waiting
 self.addEventListener('message', (event) => {
-  if (event.data === 'SKIP_WAITING') self.skipWaiting()
+  if (event.data === 'SKIP_WAITING' || event.data === 'LD_REFRESH') self.skipWaiting()
 })
